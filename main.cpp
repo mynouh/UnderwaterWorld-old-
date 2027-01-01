@@ -1,4 +1,3 @@
-
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 
@@ -147,6 +146,101 @@ bool collidesWithWaterPark(float x, float z)
 }
 
 // ============================================================
+// WORLD OBJECT COLLISION
+// ============================================================
+
+bool collidesWithCircle(
+    float x,
+    float z,
+    float centerX,
+    float centerZ,
+    float obstacleRadius,
+    float playerRadius = PLAYER_RADIUS)
+{
+    const float dx = x - centerX;
+    const float dz = z - centerZ;
+    const float radius = obstacleRadius + playerRadius;
+    return dx * dx + dz * dz < radius * radius;
+}
+
+bool collidesWithWorldObjects(
+    float x,
+    float z,
+    float time,
+    const glm::vec3* coralPositions,
+    int coralCount)
+{
+    // Water-park rides, supports, pool walls and swing structures.
+    if (collidesWithWaterPark(x, z))
+        return true;
+
+    // Coral formations: keep a clearance around every branch cluster.
+    for (int i = 0; i < coralCount; ++i)
+    {
+        if (collidesWithCircle(
+            x, z,
+            coralPositions[i].x,
+            coralPositions[i].z,
+            2.00f))
+            return true;
+    }
+
+    // Rocket launch platform and its fixed tower.
+    if (isInsideHouseArea(
+        x, z,
+        -37.85f, -32.15f,
+        15.15f, 20.85f))
+        return true;
+
+    // Harbor side beams. The central deck remains walkable.
+    if (isInsideHouseArea(x, z, -38.25f, -37.72f, -6.15f, 6.15f) ||
+        isInsideHouseArea(x, z, -32.28f, -31.75f, -6.15f, 6.15f))
+        return true;
+
+    // Harbor support pillars are below the deck and are intentionally not solid to the walking player.
+    // Mooring posts above deck level are tested below.
+
+    for (int iz = -1; iz <= 1; ++iz)
+    {
+        for (int side = -1; side <= 1; side += 2)
+        {
+            if (collidesWithCircle(
+                x, z,
+                -35.0f + static_cast<float>(side) * 2.65f,
+                static_cast<float>(iz) * 4.5f,
+                0.42f))
+                return true;
+        }
+    }
+
+    // Animated boat: match the horizontal sine-wave translation in Boat::Draw.
+    const float boatX = -35.0f + std::sin(time * 0.35f) * 3.0f;
+    if (isInsideHouseArea(
+        x, z,
+        boatX - 2.25f, boatX + 2.25f,
+        -18.0f, -8.0f))
+        return true;
+
+    // Animated sailboat.
+    const float sailboatX = -25.0f + std::sin(time * 0.30f) * 1.5f;
+    if (isInsideHouseArea(
+        x, z,
+        sailboatX - 2.75f, sailboatX + 2.75f,
+        -14.35f, -11.65f))
+        return true;
+
+    // Animated submarine.
+    const float submarineX = -35.0f + std::sin(time * 0.25f) * 2.0f;
+    if (isInsideHouseArea(
+        x, z,
+        submarineX - 3.60f, submarineX + 3.60f,
+        -24.0f, -20.0f))
+        return true;
+
+    return false;
+}
+
+// ============================================================
 // HARBOR WALKABLE PLATFORM
 // ============================================================
 
@@ -215,7 +309,6 @@ bool pressedOnce(GLFWwindow* window, int key, bool& latch)
 
     return result;
 }
-
 // ============================================================
 // MAIN
 // ============================================================
@@ -599,7 +692,7 @@ int main()
             glfwSetWindowShouldClose(window, true);
 
         // ====================================================
-        // MOVEMENT
+        // MOVEMENT WITH COLLISION
         // ====================================================
 
         if (!orbitMode)
@@ -638,6 +731,13 @@ int main()
                     restaurant.CollidesWithPlayer(
                         camera.Position,
                         PLAYER_RADIUS
+                    ) ||
+                    collidesWithWorldObjects(
+                        camera.Position.x,
+                        camera.Position.z,
+                        currentFrame,
+                        coralPositions,
+                        coralCount
                     ))
                 {
                     camera.Position.x = oldPosition.x;
@@ -652,16 +752,22 @@ int main()
                     restaurant.CollidesWithPlayer(
                         camera.Position,
                         PLAYER_RADIUS
+                    ) ||
+                    collidesWithWorldObjects(
+                        camera.Position.x,
+                        camera.Position.z,
+                        currentFrame,
+                        coralPositions,
+                        coralCount
                     ))
                 {
                     camera.Position.z = oldPosition.z;
                 }
             }
         }
-
         // ====================================================
-        // ORBIT CAMERA
-        // ====================================================
+// ORBIT CAMERA
+// ====================================================
 
         if (pressedOnce(window, GLFW_KEY_O, oLatch) &&
             !insidePineapple)
@@ -1134,11 +1240,10 @@ int main()
             "reflectionViewProjection",
             reflectionViewProjection
         );
-
         // ====================================================
-        // REFLECTION PASS
-        // Only harbor, boat and sailboat are reflected.
-        // ====================================================
+// REFLECTION PASS
+// Only harbor, boat and sailboat are reflected.
+// ====================================================
 
         glBindFramebuffer(
             GL_FRAMEBUFFER,
@@ -1474,3 +1579,4 @@ int main()
 
     return 0;
 }
+    

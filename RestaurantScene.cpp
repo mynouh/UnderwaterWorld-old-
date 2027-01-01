@@ -124,11 +124,11 @@ namespace
 
 RestaurantScene::RestaurantScene(const glm::vec3& worldPosition)
     : position(worldPosition),
-      doorAngle(0.0f),
-      fanAngle(0.0f),
-      doorOpen(false),
-      fanRunning(true),
-      initialized(false)
+    doorAngle(0.0f),
+    fanAngle(0.0f),
+    doorOpen(false),
+    fanRunning(true),
+    initialized(false)
 {
     BuildMeshes();
 }
@@ -797,17 +797,17 @@ void RestaurantScene::DrawTransparent(Shader& shader, const glm::vec3& cameraPos
 
     // Two front panes stored on the stack; no per-frame heap allocation is needed.
     // The side walls in the current base project are solid, so no hidden side panes are emitted.
-    std::array<Pane, 2> panes = {{
+    std::array<Pane, 2> panes = { {
         { MakeModel(glm::vec3(-3.62f, 3.24f, 4.39f), glm::vec3(2.72f, 2.56f, 0.045f)), position + glm::vec3(-3.62f, 3.24f, 4.39f), glm::vec3(0.28f, 0.78f, 0.88f), 0.34f },
         { MakeModel(glm::vec3(3.62f, 3.24f, 4.39f), glm::vec3(2.72f, 2.56f, 0.045f)), position + glm::vec3(3.62f, 3.24f, 4.39f), glm::vec3(0.28f, 0.78f, 0.88f), 0.34f }
-    }};
+    } };
 
     std::sort(panes.begin(), panes.end(), [&cameraPosition](const Pane& a, const Pane& b)
-    {
-        const glm::vec3 da = a.center - cameraPosition;
-        const glm::vec3 db = b.center - cameraPosition;
-        return glm::dot(da, da) > glm::dot(db, db);
-    });
+        {
+            const glm::vec3 da = a.center - cameraPosition;
+            const glm::vec3 db = b.center - cameraPosition;
+            return glm::dot(da, da) > glm::dot(db, db);
+        });
 
     GLboolean previousDepthMask = GL_TRUE;
     const GLboolean wasBlendEnabled = glIsEnabled(GL_BLEND);
